@@ -6,6 +6,7 @@ import type { IChangedTiddlers, IParseTreeNode, IWidgetInitialiseOptions } from 
 
 import { changedTiddlerInViewRange } from './changeDetector';
 import { draftTiddlerTitle, getIsSearchMode, tiddlerEventSourceID } from './constants';
+import { disabledSources, getEventSourceTitles } from './eventSources';
 import { type IContext, initCalendar } from './initCalendar';
 
 class CalendarWidget extends Widget {
@@ -13,6 +14,7 @@ class CalendarWidget extends Widget {
   #containerElement?: HTMLDivElement;
   #mountElement?: HTMLDivElement;
   #debouncedTriggerRefetch: () => void;
+  #hasEventSources = false;
   connectionObserver = new ConnectionObserver(entries => {
     for (const { connected } of entries) {
       if (!connected) {
@@ -62,6 +64,9 @@ class CalendarWidget extends Widget {
     const endDateKey = context.endDateFields?.[0] ?? 'endDate';
     let shouldRefreshChangedTiddlers = false;
     let shouldRefreshImmediately = false;
+    // Filters may depend on any tiddler. Refetch once when the last provider is turned off.
+    const hadSources = this.#hasEventSources;
+    this.#hasEventSources = !!context.eventFilter || getEventSourceTitles(context).length > 0;
     for (const changedTiddlerTitle of Object.keys(changedTiddlers)) {
       if (changedTiddlerTitle.startsWith(draftTiddlerTitle)) {
         shouldRefreshChangedTiddlers = true;
@@ -69,7 +74,7 @@ class CalendarWidget extends Widget {
         break;
       }
       if (changedTiddlerTitle.startsWith('$:/state/') || changedTiddlerTitle.startsWith('$:/temp/')) continue;
-      if (context.eventFilter || context.eventSources !== '') {
+      if (hadSources || this.#hasEventSources) {
         shouldRefreshChangedTiddlers = true;
         break;
       }
@@ -96,7 +101,7 @@ class CalendarWidget extends Widget {
     }
     if (
       Object.keys(changedTiddlers).some((changedTiddlerTitle) => {
-        if (changedTiddlerTitle === '$:/plugins/linonetwo/tw-calendar/settings/disabledEventSources') return false;
+        if (changedTiddlerTitle === disabledSources) return false;
         // if setting changed, refresh the whole calendar, to make options take effect
         if (changedTiddlerTitle.startsWith('$:/plugins/linonetwo/tw-calendar/settings')) return true;
         return false;
@@ -162,7 +167,9 @@ class CalendarWidget extends Widget {
       }
     }
     if (this.#calendar === undefined) {
-      this.#calendar = initCalendar(this.#mountElement, this.getContext());
+      const context = this.getContext();
+      this.#hasEventSources = !!context.eventFilter || getEventSourceTitles(context).length > 0;
+      this.#calendar = initCalendar(this.#mountElement, context);
       // fix https://github.com/fullcalendar/fullcalendar/issues/4976
       setTimeout(() => {
         const calendar = this.#calendar;
