@@ -100,28 +100,6 @@ jobs:
           path: dist/
           retention-days: 5
 
-      - name: Comment PR with Results
-        if: failure() && github.event_name == 'pull_request'
-        continue-on-error: true
-        uses: actions/github-script@v9
-        with:
-          script: |
-            github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: '❌ PR validation failed. Please check the workflow logs for details.'
-            })
-
-      - name: Comment PR with Success
-        if: success() && github.event_name == 'pull_request'
-        continue-on-error: true
-        uses: actions/github-script@v9
-        with:
-          script: |
-            github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: '✅ PR validation passed successfully!'
-            })
+      - name: Summarize validation
+        if: always()
+        run: echo 'PR validation — ${{ job.status }}' >> "$GITHUB_STEP_SUMMARY"
