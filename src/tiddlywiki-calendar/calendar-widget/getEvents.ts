@@ -29,14 +29,9 @@ export const getEventOnFullCalendarViewChange = (context: IContext): EventSource
   const fields = context.startDateFields ?? ['created', 'modified', 'startDate'];
   const periodTitles = fields
     .map(getFilterOnField)
-    .flatMap((filter) => $tw.wiki.filterTiddlers(filter))
-    .filter(function onlyUnique(value, index, array) {
-      return array.indexOf(value) === index;
-    });
-  const recurringTitles = $tw.wiki.filterTiddlers(`${sourceFilter}:filter[has[rrule]]`);
-  const titles = [...periodTitles, ...recurringTitles].filter(function onlyUnique(value, index, array) {
-    return array.indexOf(value) === index;
-  });
+    .flatMap((filter) => $tw.wiki.filterTiddlers(filter, context.widget));
+  const recurringTitles = $tw.wiki.filterTiddlers(`${sourceFilter}:filter[has[rrule]]`, context.widget);
+  const titles = [...new Set([...periodTitles, ...recurringTitles])];
   const eventsOnPeriod = getEvents(titles, context);
   return [...eventsOnPeriod, ...getSourceEvents(context, argument)];
 };

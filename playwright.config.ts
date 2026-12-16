@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:8080';
+const baseURL = process.env.PLAYWRIGHT_BASE_URL;
 
 export default defineConfig({
   testDir: './wiki/tiddlers/tests/playwright',
@@ -15,17 +15,14 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL,
+    ...(baseURL ? { baseURL } : {}),
     trace: 'on-first-retry',
   },
-  webServer: {
-    command: 'pnpm dev',
-    url: baseURL,
-    reuseExistingServer: !process.env.CI,
+  // The read-only dev wiki picks a free port. Playwright passes the captured URL to its baseURL fixture.
+  webServer: baseURL ? undefined : {
+    command: 'tiddlywiki-plugin-dev dev',
+    wait: { stdout: /Serving on (?<playwright_test_base_url>http:\/\/127\.0\.0\.1:\d+)/ },
     timeout: 120 * 1000,
-    env: {
-      TIDDLYWIKI_PLUGIN_DEV_PORT: '8080',
-    },
   },
   projects: [
     {

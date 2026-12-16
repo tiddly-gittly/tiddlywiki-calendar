@@ -31,15 +31,37 @@ test.beforeEach(async ({ page }) => {
         }),
       ].join('|'),
     });
+    $tw.wiki.addTiddler({ title: '$:/plugins/linonetwo/tw-calendar/settings/eventFilter', text: '[[Appointment]get[text]]' });
     $tw.wiki.addTiddler({
       title: story,
-      text: `<$calendar filter="[all[]limit[0]]" eventFilter="[[Appointment]get[text]]" initialDate="20261014090000000" timeZone="UTC" initialView="timeGridDay" height="800px" />
+      text: `<$calendar filter="[all[]limit[0]]" eventFilter={{$:/plugins/linonetwo/tw-calendar/settings/eventFilter}} obscureFilter={{$:/test/Obscure}} initialDate="20261014090000000" timeZone="UTC" initialView="timeGridDay" height="800px" />
 
 {{$:/plugins/linonetwo/tw-calendar/config}}`,
     });
     $tw.wiki.addTiddler({ title: 'Appointment', text: JSON.stringify({ title: 'Meeting', start: '2026-10-14T10:00', end: '2026-10-14T11:00' }) });
     $tw.wiki.addTiddler({ title: '$:/StoryList', list: [story] });
   }, { provider, story });
+});
+
+test('changing the event filter preserves navigation and refetches the selected day', async ({ page }) => {
+  await expect(page.locator('.tw-calendar-event-point')).toHaveCount(3);
+  await page.locator('.fc-next-button').click();
+  await expect(page.locator('.fc-timegrid-col[data-date="2026-10-15"]')).toBeVisible();
+  await page.evaluate(() => {
+    $tw.wiki.addTiddler({ title: 'Next day', text: JSON.stringify({ title: 'Follow-up', start: '2026-10-15T10:00' }) });
+    $tw.wiki.setText('$:/plugins/linonetwo/tw-calendar/settings/eventFilter', 'text', undefined, '[[Next day]get[text]]');
+  });
+  await expect(page.locator('.fc-timegrid-event').filter({ hasText: 'Follow-up' })).toBeVisible();
+  await expect(page.locator('.fc-timegrid-col[data-date="2026-10-15"]')).toBeVisible();
+});
+
+test('obscureFilter hides check-in labels and counts in the day view', async ({ page }) => {
+  const calendar = page.locator('.fc-view-harness');
+  await expect(calendar).toContainText('Test point');
+  await page.evaluate(() => $tw.wiki.addTiddler({ title: '$:/test/Obscure', text: '[match[Test Log]]' }));
+  await expect(calendar.locator('.fc-event-title-occupied')).toHaveCount(4);
+  await expect(calendar).not.toContainText(/Test point|Date only|×3/);
+  await expect(calendar).toContainText('Meeting');
 });
 
 test('registered sources toggle without losing the viewed day or manual appointments', async ({ page }) => {
