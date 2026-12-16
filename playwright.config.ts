@@ -21,7 +21,7 @@ export default defineConfig({
   // The read-only dev wiki picks a free port. Playwright passes the captured URL to its baseURL fixture.
   webServer: baseURL ? undefined : {
     command: 'tiddlywiki-plugin-dev dev',
-    wait: { stdout: /Serving on (?<playwright_test_base_url>http:\/\/127\.0\.0\.1:\d+)/ },
+    wait: { stdout: new RegExp(String.raw`Serving on (?<playwright_test_base_url>http://127\.0\.0\.1:\d+)`) },
     timeout: 120 * 1000,
   },
   projects: [
