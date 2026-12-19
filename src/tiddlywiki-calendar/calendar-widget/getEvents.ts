@@ -3,6 +3,7 @@
 import type { EventInput, EventSourceFunc, EventSourceFuncArg } from '@fullcalendar/core';
 import type { ITiddlerFields, Tiddler } from 'tiddlywiki';
 import { draftTiddlerTitle, getIsSearchMode } from './constants';
+import { getSourceEvents } from './eventSources';
 import type { IContext } from './initCalendar';
 import { allDayDateLength, isAllDaySpan, normalizeRRule, parseTwDate, toDurationInput } from './rrule';
 
@@ -28,28 +29,20 @@ export const getEventOnFullCalendarViewChange = (context: IContext): EventSource
   const fields = context.startDateFields ?? ['created', 'modified', 'startDate'];
   const periodTitles = fields
     .map(getFilterOnField)
-    .flatMap((filter) => $tw.wiki.filterTiddlers(filter))
-    .filter(function onlyUnique(value, index, array) {
-      return array.indexOf(value) === index;
-    });
-  const recurringTitles = $tw.wiki.filterTiddlers(`${sourceFilter}:filter[has[rrule]]`);
-  const titles = [...periodTitles, ...recurringTitles].filter(function onlyUnique(value, index, array) {
-    return array.indexOf(value) === index;
-  });
+    .flatMap((filter) => $tw.wiki.filterTiddlers(filter, context.widget));
+  const recurringTitles = $tw.wiki.filterTiddlers(`${sourceFilter}:filter[has[rrule]]`, context.widget);
+  const titles = [...new Set([...periodTitles, ...recurringTitles])];
   const eventsOnPeriod = getEvents(titles, context);
-  return eventsOnPeriod;
+  return [...eventsOnPeriod, ...getSourceEvents(context, argument)];
 };
 
 /**
  * Get event only based on filter.
  */
-export const getEventByFilter = (context: IContext): EventSourceFunc => async (_argument: EventSourceFuncArg) => {
+export const getEventByFilter = (context: IContext): EventSourceFunc => async (argument: EventSourceFuncArg) => {
   const { filter, widget } = context;
-  if (!filter) return [];
-  // no need to uniq here, let filter itself do the uniq.
-  const titles = $tw.wiki.filterTiddlers(filter, widget);
-  const eventsOnPeriod = getEvents(titles, context);
-  return eventsOnPeriod;
+  const titles = filter ? $tw.wiki.filterTiddlers(filter, widget) : [];
+  return [...getEvents(titles, context), ...getSourceEvents(context, argument)];
 };
 
 export function getEvents(tiddlerTitles: string[], context: IContext): EventInput[] {

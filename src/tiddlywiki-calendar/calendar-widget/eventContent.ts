@@ -10,20 +10,44 @@ const dateDurationMacro = require('$:/plugins/linonetwo/tw-calendar/date-duratio
 };
 const getDateDuration = dateDurationMacro.run;
 
+export function isEventObscured(context: IContext, title: string): boolean {
+  return context.obscureFilter !== undefined &&
+    $tw.wiki.filterTiddlers(context.obscureFilter, context.parentWidget, $tw.wiki.makeTiddlerIterator([title])).length > 0;
+}
+
 /**
  * Get content of event in 'timeGridThreeDay' and 'timeGridWeek'
  * See `$:/plugins/linonetwo/tw-calendar/calendar-widget/widget.css` for style about container (.fc-event-main-tags).
  */
 export function getEventContent(context: IContext): CustomContentGenerator<EventContentArg> {
   return (argument, createElement: typeof h) => {
-    // if this tiddler is calendar draft, use draft caption instead
-    const titleText = argument.event.title === draftTiddlerTitle ? ($tw.wiki.getTiddler(draftTiddlerCaptionTitle)?.fields['draft.title'] ?? '...') : argument.event.title;
-    const titleElement = createElement('div', {}, titleText);
     const timeElement = createElement('div', {}, argument.timeText);
-    const tiddler = $tw.wiki.getTiddler(argument.event.title);
+    const isObscured = isEventObscured(context, argument.event.title);
+    const occupied = (duration?: VNode) => createElement('div', { className: 'fc-event-title-occupied' }, [lingo('Occupied'), timeElement, duration]);
+    if (argument.event.extendedProps.activityLog) {
+      if (isObscured) return occupied();
+      const { activityLabel = argument.event.title, activityCount } = argument.event.extendedProps;
+      const count = activityCount > 1 ? ` ×${activityCount}` : '';
+      if (!argument.event.allDay && argument.view.type.startsWith('timeGrid')) {
+        const label = `${argument.timeText} ${String(activityLabel)}${count}`;
+        return createElement('div', { className: 'fc-event-main-frame' }, [
+          createElement('span', { className: 'fc-daygrid-event-dot', 'aria-hidden': true }),
+          createElement('span', { className: 'fc-event-title', title: label }, label),
+        ]);
+      }
+      return createElement('div', {}, [argument.timeText, ' ', String(activityLabel), count]);
+    }
+    // if this tiddler is calendar draft, use draft caption instead
+    const isSource = argument.event.extendedProps.calendarSource === true;
+    const titleText = !isSource && argument.event.title === draftTiddlerTitle
+      ? ($tw.wiki.getTiddler(draftTiddlerCaptionTitle)?.fields['draft.title'] ?? '...')
+      : argument.event.title;
+    const titleElement = createElement('div', {}, titleText);
+    const tiddler = isSource ? undefined : $tw.wiki.getTiddler(argument.event.title);
     let duration = 0;
     /** this is for empty tiddler or tiddler not created (when user select range of time to create one), normally we will use captionElement below */
     if (tiddler === undefined) {
+      if (isObscured) return occupied();
       let durationElement: VNode | undefined;
       if (argument.event.end instanceof Date && argument.event.start instanceof Date) {
         const startDate = $tw.utils.formatDateString(argument.event.start, '[UTC]YYYY0MM0DD0hh0mm0ss0XXX');
@@ -73,11 +97,7 @@ export function getEventContent(context: IContext): CustomContentGenerator<Event
       duration = $tw.utils.parseDate(endDateString) - $tw.utils.parseDate(startDateString);
     }
     const durationElement = durationText !== '' ? createElement('div', {}, durationText) : undefined;
-    const isObscured = context.obscureFilter !== undefined &&
-      $tw.wiki.filterTiddlers(context.obscureFilter, context.parentWidget, $tw.wiki.makeTiddlerIterator([argument.event.title])).length > 0;
-    if (isObscured) {
-      return createElement('div', { class: 'fc-event-title-occupied' }, [lingo('Occupied'), timeElement, durationElement]);
-    }
+    if (isObscured) return occupied(durationElement);
     const captionElement = typeof captionResult === 'string'
       ? createElement('div', { class: tiddlerText ? 'fc-event-title-with-text' : '' }, captionResult)
       : titleElement;
