@@ -1,0 +1,6 @@
+title: $:/plugins/linonetwo/tw-calendar/agent/Actions
+tags: $:/tags/AI/Prompt/Actions $:/plugins/linonetwo/tw-calendar/agent/Describe
+plugin: $:/plugins/linonetwo/tw-calendar
+type: text/plain
+
+tw_calendar_window: start/end are UTC ISO timestamps, end exclusive. Narrow truncated ranges. Preview conflicts and local times. Only after confirmation use tw_calendar_hold for one tentative event. If unavailable, stop at preview. Check the returned title and status before reporting a save; do not retry blindly.

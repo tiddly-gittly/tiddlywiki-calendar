@@ -1,0 +1,10 @@
+title: $:/plugins/linonetwo/tw-calendar/agent/Window
+tags: $:/tags/AI/Tool
+name: tw_calendar_window
+description: One-off events only. Query history and target separately. Use user timezone (ask if unknown), convert to UTC ISO seconds, end exclusive, ≤32 days. Not proof of availability.
+kind: module
+location: wiki
+module: $:/plugins/linonetwo/tw-calendar/agent/window.js
+parameters: {"type":"object","properties":{"start":{"type":"string","maxLength":24},"end":{"type":"string","maxLength":24}},"required":["start","end"],"additionalProperties":false}
+
+Read-only. [[Coverage|$:/plugins/linonetwo/tw-calendar/agent/DataSource]]

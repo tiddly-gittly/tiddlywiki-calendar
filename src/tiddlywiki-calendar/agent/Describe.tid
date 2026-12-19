@@ -1,0 +1,8 @@
+title: $:/plugins/linonetwo/tw-calendar/agent/Describe
+tags: $:/tags/AI/Prompt/Describe
+plugin: $:/plugins/linonetwo/tw-calendar
+description: Plan appointments and check calendar conflicts.
+list: $:/plugins/linonetwo/tw-calendar/agent/DataSource $:/plugins/linonetwo/tw-calendar/agent/Actions
+type: text/plain
+
+Plan appointments and check calendar conflicts.

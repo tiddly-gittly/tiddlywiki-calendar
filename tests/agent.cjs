@@ -1,0 +1,56 @@
+// After `pnpm exec tiddlywiki-plugin-dev build --output dist`: node tests/agent.cjs
+const assert = require('node:assert/strict');
+const tw = require('tiddlywiki').TiddlyWiki();
+const plugin = require('../dist/$__plugins_linonetwo_tw-calendar.json');
+tw.preloadTiddler(plugin);
+tw.boot.argv = [require('node:path').join(__dirname, 'empty'), '--version'];
+tw.boot.boot(() => {
+  const wiki = tw.wiki;
+  const fields = role => wiki.getTiddler(`${plugin.title}/agent/${role}`).fields;
+  for (const role of ['Describe', 'DataSource', 'Actions']) {
+    assert.equal(fields(role).plugin, plugin.title);
+    assert.ok(wiki.getTiddlersWithTag(`$:/tags/AI/Prompt/${role}`).includes(fields(role).title));
+  }
+  assert.ok(fields('Describe').text.length < 100);
+  function invoke(role, input) {
+    const tool = fields(role);
+    assert.ok(tool.tags.includes('$:/tags/AI/Tool'));
+    assert.equal(tw.modules.titles[tool.module].moduleType, 'tidgi-ai-tool');
+    assert.equal(JSON.parse(tool.parameters).additionalProperties, false);
+    return tw.modules.execute(tool.module).execute(input, { $tw: tw });
+  }
+  const range = { start: '2026-08-25T00:00:00Z', end: '2026-08-26T00:00:00Z' };
+  const add = (title, extra) => wiki.addTiddler({
+    title, calendarEntry: 'yes', startDate: '20260824230000000', endDate: '20260825010000000', text: 'private', ...extra,
+  });
+  add('Crosses midnight');
+  add('Ends at start', { endDate: '20260825000000000' });
+  add('Starts at end', { startDate: '20260826000000000', endDate: '20260826010000000' });
+  add('Recurring', { rrule: 'FREQ=DAILY' });
+  add('Draft', { 'draft.of': '' });
+  add('$:/private');
+  add('Invalid', { startDate: '20260800000000000' });
+  const source = wiki.filterTiddlers(fields('DataSource').filter);
+  assert.ok(source.includes('Crosses midnight') && !source.includes('Draft') && !source.includes('$:/private'));
+  const read = () => invoke('Window', range);
+  assert.deepEqual(Array.from(read().events, e => e.label), ['Crosses midnight']);
+  assert.equal(read().events[0].startsEarlier, true);
+  assert.equal(read().events[0].start, '2026-08-25T00:00:00.000Z');
+  assert.equal(read().events[0].end, '2026-08-25T01:00:00.000Z');
+  assert.ok(!JSON.stringify(read()).includes('private'));
+  assert.throws(() => invoke('Window', { ...range, start: '2026-02-30T00:00:00Z' }));
+  assert.throws(() => invoke('Window', { ...range, end: '2027-01-01T00:00:00Z' }));
+  const hold = { ...range, label: '复盘', end: '2026-08-25T01:00:00Z' };
+  assert.throws(() => invoke('Hold', { ...hold, label: '{{secret}}' }));
+  assert.throws(() => invoke('Hold', { ...hold, end: hold.start }));
+  assert.throws(() => invoke('Hold', { ...hold, end: range.end }));
+  const saved = invoke('Hold', hold);
+  assert.equal(saved.created, true);
+  assert.equal(wiki.getTiddler(saved.title).fields.status, 'tentative');
+  assert.equal(invoke('Hold', hold).created, false);
+  assert.equal(read().events.length, 2);
+  for (let i = 0; i < 20; i++) add(`Extra ${i}`);
+  assert.equal(read().events.length, 20);
+  assert.equal(read().truncated, true);
+  console.log('Calendar guide, overlap, projection and tentative holds OK');
+});
