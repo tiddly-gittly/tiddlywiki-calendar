@@ -23,6 +23,8 @@ title: $:/plugins/linonetwo/tw-calendar/language/zh-Hans/Readme
 
 使用 `eventFilter` 提供 FullCalendar 事件 JSON 列表，无需为每次事件创建条目。组件提供当前可见范围的 `calendarStart`、`calendarEnd` 变量，采用 UTC 太微时间戳，包含开始、不包含结束。
 
+每条记录代表一次只读事件，必须包含字符串 `title` 和 ISO 日期或时间戳 `start`，可选字段包括 `id`、`end`、`allDay`、`display`、事件颜色和 `extendedProps`。循环事件请在数据源筛选器中展开。即使事件与条目同名，也不会自动预览或编辑该条目。
+
 安装活动日志工具后：
 
 ```wikitext

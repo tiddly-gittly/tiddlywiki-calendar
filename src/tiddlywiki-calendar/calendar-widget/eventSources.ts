@@ -3,21 +3,45 @@ import type { IContext } from './initCalendar';
 
 export const disabledSources = '$:/plugins/linonetwo/tw-calendar/settings/disabledEventSources';
 
+function runFilter(filter: string, widget: IContext['widget']): string[] {
+  try {
+    return $tw.wiki.filterTiddlers(filter, widget);
+  } catch (error) {
+    console.warn('Calendar event source failed', error);
+    return [];
+  }
+}
+
 export function getEventSourceTitles(context: IContext): string[] {
-  if (context.eventSources !== undefined) return $tw.wiki.filterTiddlers(context.eventSources, context.widget);
+  if (context.eventSources !== undefined) return runFilter(context.eventSources, context.widget);
   const disabled = $tw.wiki.getTiddlerList(disabledSources);
   return $tw.wiki.getTiddlersWithTag('$:/tags/Calendar/EventSource').filter(title => !disabled.includes(title));
 }
 
 /** A malformed provider record must not hide ordinary appointments or other providers. */
 function parseRecord(record: string): EventInput[] {
-  const event = $tw.utils.parseJSONSafe<EventInput | undefined>(record);
-  if (!event || typeof event !== 'object') return [];
+  const input = $tw.utils.parseJSONSafe<EventInput | undefined>(record);
+  if (!input || typeof input.title !== 'string' || typeof input.start !== 'string' || !Number.isFinite(Date.parse(input.start))) return [];
+  // A projection is not a writable wiki tiddler, even if its label matches a real title.
+  const event: EventInput = {
+    id: input.id,
+    title: input.title,
+    start: input.start,
+    end: typeof input.end === 'string' ? input.end : undefined,
+    allDay: input.allDay,
+    display: input.display,
+    color: input.color,
+    backgroundColor: input.backgroundColor,
+    borderColor: input.borderColor,
+    textColor: input.textColor,
+    editable: false,
+    extendedProps: { ...input.extendedProps, calendarSource: true },
+  };
   if (event.extendedProps?.activityLog && !event.allDay && typeof event.start === 'string') {
     // FullCalendar defaults missing or equal ends to one hour. Give the point its minimum
     // layout height and collision handling without changing the underlying check-in.
     const time = Date.parse(event.start);
-    if (!Number.isFinite(time)) return [];
+    if (!Number.isFinite(time) || !Number.isFinite(new Date(time + 1).getTime())) return [];
     return [{ ...event, display: 'list-item', end: new Date(time + 1).toISOString() }];
   }
   return [event];
@@ -34,8 +58,7 @@ export function getSourceEvents(context: IContext, range: EventSourceFuncArg): E
   const records = sources.flatMap((title) => {
     const filter = $tw.wiki.getTiddler(title)?.getFieldString('filter');
     if (!filter) return [];
-    return $tw.wiki.filterTiddlers(filter, widget.makeFakeWidgetWithVariables({ currentTiddler: title }));
+    return runFilter(filter, widget.makeFakeWidgetWithVariables({ currentTiddler: title }));
   });
-  if (context.eventFilter) records.push(...$tw.wiki.filterTiddlers(context.eventFilter, widget));
-  return records.flatMap(parseRecord);
+  return (context.eventFilter ? records.concat(runFilter(context.eventFilter, widget)) : records).flatMap(parseRecord);
 }

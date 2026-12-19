@@ -62,6 +62,23 @@ test('obscureFilter hides check-in labels and counts in the day view', async ({ 
   await expect(calendar.locator('.fc-event-title-occupied')).toHaveCount(4);
   await expect(calendar).not.toContainText(/Test point|Date only|×3/);
   await expect(calendar).toContainText('Meeting');
+  await page.locator('.tw-calendar-event-point').nth(1).click();
+  expect(await page.evaluate(() => $tw.wiki.getTiddlerList('$:/StoryList'))).not.toContain('Test Log');
+});
+
+test('JSON projections cannot preview or edit unrelated tiddlers with matching titles', async ({ page }) => {
+  await page.evaluate(() => {
+    $tw.wiki.addTiddler({ title: 'Meeting', text: 'Private note', caption: 'Secret' });
+    $tw.wiki.setText('Appointment', 'text', undefined, JSON.stringify({
+      title: 'Meeting', start: '2026-10-14T11:00', editable: true, startEditable: true, rrule: 'bad rule',
+    }));
+  });
+  const meeting = page.locator('.fc-timegrid-event').filter({ hasText: 'Meeting' });
+  await expect(meeting).toContainText('11:00');
+  await expect(meeting).not.toHaveClass(/fc-event-draggable/);
+  await expect(meeting).not.toContainText(/Private note|Secret/);
+  await meeting.click();
+  await expect(page.locator('.tiddlywiki-calendar-widget-event-preview')).toHaveCount(0);
 });
 
 test('registered sources toggle without losing the viewed day or manual appointments', async ({ page }) => {

@@ -1,6 +1,13 @@
 title: $:/plugins/linonetwo/tw-calendar/changelog
 type: text/vnd.tiddlywiki
 
+! 2.7.0
+
+* Discover tagged calendar data sources and toggle them individually in settings. Use `eventFilter` to supply extra events or `eventSources=""` to disable discovery for one calendar.
+* Show timed check-ins as points and daily totals as all-day entries. Click a check-in to open its log.
+* Mark events as tentative, confirm them, or review and remove selected tentative events in settings.
+* Prioritize favorite tags when creating an event and localize calendar and alarm controls.
+
 ! 2.6.0
 
 * Added yearly alarms with month-and-day scheduling in both timed and startup alarm checks.

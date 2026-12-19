@@ -23,6 +23,8 @@ See [[Official wiki|https://tiddly-gittly.github.io/tiddlywiki-calendar/]].
 
 Use `eventFilter` to supply FullCalendar event JSON records without creating one tiddler per event. The widget provides `calendarStart` and `calendarEnd` as UTC TiddlyWiki timestamps for the visible range (start inclusive, end exclusive).
 
+Each record is a read-only occurrence with a string `title` and an ISO date or timestamp `start`. Optional fields include `id`, `end`, `allDay`, `display`, event colors and `extendedProps`. Expand recurring events in the source filter. Matching a tiddler title does not grant access to its preview or editing controls.
+
 With Activity Log Tools installed:
 
 ```wikitext

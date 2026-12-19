@@ -5,6 +5,7 @@ import type { EventImpl } from '@fullcalendar/core/internal';
 import debounce from 'lodash/debounce';
 import { ITiddlerFields } from 'tiddlywiki';
 import { draftTiddlerCaptionTitle, draftTiddlerTitle, getIsSearchMode } from './constants';
+import { isEventObscured } from './eventContent';
 import type { IContext } from './initCalendar';
 
 type ReceivedEventInfo = {
@@ -19,6 +20,7 @@ export function getHandlers(context: IContext): CalendarOptions {
   };
 
   function putEvent(event: EventImpl | EventApi, newTiddler?: ITiddlerFields) {
+    if (event.extendedProps.calendarSource) return;
     // when an existed event is dragged to full-day, the `end` is null, but it should have a title
     if (event.start === null || (event.end === null && !event.title)) return;
     const originalEventTiddler = newTiddler ?? $tw.wiki.getTiddler(event.title)?.fields;
@@ -164,10 +166,15 @@ export function getHandlers(context: IContext): CalendarOptions {
     },
     eventClick: async (info) => {
       if (!context.widget) return;
+      if (isEventObscured(context, info.event.title)) {
+        info.jsEvent.preventDefault();
+        return;
+      }
       if (info.event.extendedProps.activityLog) {
         context.widget.dispatchEvent({ type: 'tm-navigate', navigateTo: info.event.title });
         return;
       }
+      if (info.event.extendedProps.calendarSource) return;
       const previewWidgetDataName = 'tiddlywiki-calendar-widget-event-preview';
       const recurrenceEditorStateTitle = `$:/temp/tw-calendar/recurrence-editor/${info.event.title}`;
       $tw.wiki.deleteTiddler(recurrenceEditorStateTitle);
@@ -331,6 +338,7 @@ export function getHandlers(context: IContext): CalendarOptions {
       debouncedCreateEvent(info);
     },
     eventMouseEnter(info) {
+      if (info.event.extendedProps.calendarSource || isEventObscured(context, info.event.title)) return;
       // use this until https://github.com/Jermolene/TiddlyWiki5/discussions/7989 fixed
       const tiddler = $tw.wiki.getTiddler(info.event.title);
       if (tiddler?.hasField('_is_skinny')) {

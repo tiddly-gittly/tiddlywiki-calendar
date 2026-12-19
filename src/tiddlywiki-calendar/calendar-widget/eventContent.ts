@@ -10,6 +10,11 @@ const dateDurationMacro = require('$:/plugins/linonetwo/tw-calendar/date-duratio
 };
 const getDateDuration = dateDurationMacro.run;
 
+export function isEventObscured(context: IContext, title: string): boolean {
+  return context.obscureFilter !== undefined &&
+    $tw.wiki.filterTiddlers(context.obscureFilter, context.parentWidget, $tw.wiki.makeTiddlerIterator([title])).length > 0;
+}
+
 /**
  * Get content of event in 'timeGridThreeDay' and 'timeGridWeek'
  * See `$:/plugins/linonetwo/tw-calendar/calendar-widget/widget.css` for style about container (.fc-event-main-tags).
@@ -17,8 +22,7 @@ const getDateDuration = dateDurationMacro.run;
 export function getEventContent(context: IContext): CustomContentGenerator<EventContentArg> {
   return (argument, createElement: typeof h) => {
     const timeElement = createElement('div', {}, argument.timeText);
-    const isObscured = context.obscureFilter !== undefined &&
-      $tw.wiki.filterTiddlers(context.obscureFilter, context.parentWidget, $tw.wiki.makeTiddlerIterator([argument.event.title])).length > 0;
+    const isObscured = isEventObscured(context, argument.event.title);
     const occupied = (duration?: VNode) => createElement('div', { className: 'fc-event-title-occupied' }, [lingo('Occupied'), timeElement, duration]);
     if (argument.event.extendedProps.activityLog) {
       if (isObscured) return occupied();
@@ -34,9 +38,12 @@ export function getEventContent(context: IContext): CustomContentGenerator<Event
       return createElement('div', {}, [argument.timeText, ' ', String(activityLabel), count]);
     }
     // if this tiddler is calendar draft, use draft caption instead
-    const titleText = argument.event.title === draftTiddlerTitle ? ($tw.wiki.getTiddler(draftTiddlerCaptionTitle)?.fields['draft.title'] ?? '...') : argument.event.title;
+    const isSource = argument.event.extendedProps.calendarSource === true;
+    const titleText = !isSource && argument.event.title === draftTiddlerTitle
+      ? ($tw.wiki.getTiddler(draftTiddlerCaptionTitle)?.fields['draft.title'] ?? '...')
+      : argument.event.title;
     const titleElement = createElement('div', {}, titleText);
-    const tiddler = $tw.wiki.getTiddler(argument.event.title);
+    const tiddler = isSource ? undefined : $tw.wiki.getTiddler(argument.event.title);
     let duration = 0;
     /** this is for empty tiddler or tiddler not created (when user select range of time to create one), normally we will use captionElement below */
     if (tiddler === undefined) {
