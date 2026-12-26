@@ -1,8 +1,8 @@
 title: $:/plugins/linonetwo/tw-calendar/agent/Describe
 tags: $:/tags/AI/Prompt/Describe
 plugin: $:/plugins/linonetwo/tw-calendar
-description: Plan appointments and check calendar conflicts.
+description: 查日历、检查时间冲突，安排暂定日程。
 list: $:/plugins/linonetwo/tw-calendar/agent/DataSource $:/plugins/linonetwo/tw-calendar/agent/Actions
 type: text/plain
 
-Plan appointments and check calendar conflicts.
+查日历、检查时间冲突，安排暂定日程。

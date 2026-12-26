@@ -4,11 +4,11 @@ import { utcRange } from './utcRange';
 export function execute({ start, end }: { start: string; end: string }, { $tw }: { $tw: ITiddlyWiki }) {
   const { wiki, utils } = $tw;
   const [from, until] = utcRange(start, end, utils);
-  if (until <= from || Date.parse(end) - Date.parse(start) > 32 * 86400000) throw new Error('Expected 0 < duration <= 32 days');
+  if (until <= from || Date.parse(end) - Date.parse(start) > 32 * 86400000) throw new Error('查询时长须大于 0 且不超过 32 天');
 
   const events = [];
   const valid = (value: unknown): value is string => typeof value === 'string' && /^\d{17}$/.test(value) && utils.stringifyDate(utils.parseDate(value)!) === value;
-  const coverage = 'Busy intervals clipped to the requested UTC window. No recurrence expansion or custom sources; availability is unverified.';
+  const coverage = '仅显示查询时段内的占用区间（UTC）。不含重复事件和自定义来源，不能据此断言有空。';
   const candidates = wiki.filterTiddlers('[all[tiddlers]!is[system]!is[draft]field:calendarEntry[yes]!has[rrule]sort[startDate]]');
   for (const title of candidates) {
     const { startDate, endDate, status, caption } = wiki.getTiddler(title)!.fields;

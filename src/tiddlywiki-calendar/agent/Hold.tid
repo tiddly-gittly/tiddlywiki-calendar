@@ -1,10 +1,10 @@
 title: $:/plugins/linonetwo/tw-calendar/agent/Hold
 tags: $:/tags/AI/Tool
 name: tw_calendar_hold
-description: After confirmation create one tentative event (UTC ISO seconds, under 24h, plain label); no invitations or edits.
+description: 仅在用户确认名称和时段后新建一条暂定日程。label 用纯文本，起止用 UTC（YYYY-MM-DDTHH:mm:ssZ），时长不足 24 小时。不发邀请，不改已有日程。
 kind: module
 location: wiki
 module: $:/plugins/linonetwo/tw-calendar/agent/hold.js
 parameters: {"type":"object","properties":{"label":{"type":"string","minLength":1,"maxLength":100},"start":{"type":"string","maxLength":24},"end":{"type":"string","maxLength":24}},"required":["label","start","end"],"additionalProperties":false}
 
-Writes a new tentative event. The host must authorize writes. [[Usage and limitations|$:/plugins/linonetwo/tw-calendar/agent/Actions]]
+会写入新日程，须由宿主授权。[[用法与限制|$:/plugins/linonetwo/tw-calendar/agent/Actions]]

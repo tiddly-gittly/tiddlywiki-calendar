@@ -3,4 +3,4 @@ tags: $:/tags/AI/Prompt/Actions $:/plugins/linonetwo/tw-calendar/agent/Describe
 plugin: $:/plugins/linonetwo/tw-calendar
 type: text/plain
 
-tw_calendar_window: start/end are UTC ISO timestamps, end exclusive. Narrow truncated ranges. Preview conflicts and local times. Only after confirmation use tw_calendar_hold for one tentative event. If unavailable, stop at preview. Check the returned title and status before reporting a save; do not retry blindly.
+“参照上周安排明天”时，先按用户时区和每周首日确定日期，再用 tw_calendar_window 分查上周和明天。结果截断就缩小范围。先展示当地时间和冲突；用户确认名称和起止时间后，才可用 tw_calendar_hold 新建一条暂定日程。工具不可用时只给预览。仅当 created 为 true 且返回 title 和 tentative 状态时报告已新建；否则说明原因，不盲目重试。
