@@ -1,0 +1,10 @@
+title: $:/plugins/linonetwo/tw-calendar/agent/Window
+tags: $:/tags/AI/Tool
+name: tw_calendar_window
+description: 查默认日历的单次日程和预约冲突，最多 32 天。按用户时区（未知先问）转 UTC（YYYY-MM-DDTHH:mm:ssZ），不含 end。历史与目标分查，不能断言有空。
+kind: module
+location: wiki
+module: $:/plugins/linonetwo/tw-calendar/agent/window.js
+parameters: {"type":"object","properties":{"start":{"type":"string","maxLength":24},"end":{"type":"string","maxLength":24}},"required":["start","end"],"additionalProperties":false}
+
+只读。[[查询范围|$:/plugins/linonetwo/tw-calendar/agent/DataSource]]

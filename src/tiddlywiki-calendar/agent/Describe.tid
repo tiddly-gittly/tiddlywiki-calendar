@@ -1,0 +1,8 @@
+title: $:/plugins/linonetwo/tw-calendar/agent/Describe
+tags: $:/tags/AI/Prompt/Describe
+plugin: $:/plugins/linonetwo/tw-calendar
+description: 查日历、检查时间冲突，安排暂定日程。
+list: $:/plugins/linonetwo/tw-calendar/agent/DataSource $:/plugins/linonetwo/tw-calendar/agent/Actions
+type: text/plain
+
+查日历、检查时间冲突，安排暂定日程。
