@@ -6,21 +6,37 @@ tw.preloadTiddler(plugin);
 tw.boot.argv = [require('node:path').join(__dirname, 'empty'), '--version'];
 tw.boot.boot(() => {
   const wiki = tw.wiki;
-  const fields = role => wiki.getTiddler(`${plugin.title}/agent/${role}`).fields;
+  function fields(role) {
+    const title = `${plugin.title}/agent/${role}`;
+    assert.equal(wiki.getShadowSource(title), plugin.title);
+    const data = wiki.getTiddler(title).fields;
+    assert.equal(data.language, 'zh-Hans');
+    return data;
+  }
   for (const role of ['Describe', 'DataSource', 'Actions']) {
-    assert.equal(fields(role).plugin, plugin.title);
-    assert.ok(wiki.getTiddlersWithTag(`$:/tags/AI/Prompt/${role}`).includes(fields(role).title));
+    const prompt = fields(role);
+    assert.deepEqual(Array.from(prompt.tags), [`$:/tags/AI/Prompt/${role}`]);
+    assert.equal(prompt.type, 'text/plain');
+    assert.ok(prompt.text.trim());
   }
   assert.ok(fields('Describe').text.length < 100);
-  assert.equal(fields('Describe').text.trim(), fields('Describe').description);
   for (const term of ['日历', '日程', '冲突']) assert.ok(fields('Window').description.includes(term));
   assert.ok(fields('Hold').description.includes('暂定'));
-  function invoke(role, input) {
+  for (const role of ['Window', 'Hold']) {
     const tool = fields(role);
-    assert.ok(tool.tags.includes('$:/tags/AI/Tool'));
+    assert.deepEqual(Array.from(tool.tags), ['$:/tags/AI/Tool']);
+    assert.equal(tool.name, `tw_calendar_${role.toLowerCase()}`);
+    assert.equal(tool.kind, 'module');
     assert.equal(tw.modules.titles[tool.module].moduleType, 'tidgi-ai-tool');
-    assert.equal(JSON.parse(tool.parameters).additionalProperties, false);
-    return tw.modules.execute(tool.module).execute(input, { $tw: tw });
+    const schema = JSON.parse(tool.parameters);
+    assert.equal(schema.type, 'object');
+    assert.equal(schema.additionalProperties, false);
+    assert.deepEqual(schema.required, role === 'Hold' ? ['label', 'start', 'end'] : ['start', 'end']);
+    for (const key of ['start', 'end']) assert.deepEqual(schema.properties[key], { type: 'string', maxLength: 24 });
+    if (role === 'Hold') assert.deepEqual(schema.properties.label, { type: 'string', minLength: 1, maxLength: 100 });
+  }
+  function invoke(role, input) {
+    return tw.modules.execute(fields(role).module).execute(input, { $tw: tw });
   }
   const range = { start: '2026-08-25T00:00:00Z', end: '2026-08-26T00:00:00Z' };
   const add = (title, extra) => wiki.addTiddler({
