@@ -4,4 +4,6 @@ language: zh-Hans
 caption: 跨周排期、时区与写入确认
 type: text/plain
 
-“参照上周安排明天”时，先按用户时区和每周首日确定日期，再用 tw_calendar_window 分查上周和明天。结果截断就缩小范围。先展示当地时间和冲突；用户确认名称和起止时间后，才可用 tw_calendar_hold 新建一条暂定日程。工具不可用时只给预览。仅当 created 为 true 且返回 title 和 tentative 状态时报告已新建；否则说明原因，不盲目重试。
+按用户时区确定日期，时区不明先问。用 tw_calendar_window({start, end}) 查 UTC 区间，不含 end。跨周排期先确认周首，历史与目标分查。truncated 为 true 时缩小范围，不能把截断的结果当成完整日程。
+
+先展示当地时间和冲突。用户确认名称、起止时间后，才可用 tw_calendar_hold({label, start, end}) 新建一条暂定日程，起止仍用 UTC。写入不可用就只给建议。仅当 created 为 true、返回 title 且 status 为 tentative 时报告已新建；否则说明原因，不盲目重试。

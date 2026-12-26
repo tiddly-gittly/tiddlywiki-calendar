@@ -19,7 +19,12 @@ tw.boot.boot(() => {
     assert.equal(prompt.type, 'text/plain');
     assert.ok(prompt.text.trim());
   }
+  // A host can load the overview by tag without knowing the plugin's file layout.
+  const overview = wiki.filterTiddlers('[all[tiddlers+shadows]tag[$:/tags/AI/Prompt/Describe]!is[draft]]');
+  assert.deepEqual(Array.from(overview, title => wiki.getTiddlerText(title)), [fields('Describe').text]);
   assert.ok(fields('Describe').text.length < 100);
+  assert.match(fields('Describe').text, /默认日历.*单次.*确认.*暂定/);
+  assert.doesNotMatch(fields('Describe').text, /tw_calendar_|DataSource|Actions|Tool|\$:\/|filter:/);
   for (const term of ['日历', '日程', '冲突']) assert.ok(fields('Window').description.includes(term));
   assert.ok(fields('Hold').description.includes('暂定'));
   for (const role of ['Window', 'Hold']) {
@@ -32,6 +37,7 @@ tw.boot.boot(() => {
     assert.equal(schema.type, 'object');
     assert.equal(schema.additionalProperties, false);
     assert.deepEqual(schema.required, role === 'Hold' ? ['label', 'start', 'end'] : ['start', 'end']);
+    assert.ok(fields('Actions').text.includes(`${tool.name}({${schema.required.join(', ')}})`));
     for (const key of ['start', 'end']) assert.deepEqual(schema.properties[key], { type: 'string', maxLength: 24 });
     if (role === 'Hold') assert.deepEqual(schema.properties.label, { type: 'string', minLength: 1, maxLength: 100 });
   }

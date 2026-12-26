@@ -3,4 +3,4 @@ tags: $:/tags/AI/Prompt/Describe
 language: zh-Hans
 type: text/plain
 
-查日历、检查时间冲突，安排暂定日程。
+查默认日历的单次日程和时间冲突，确认后可新建暂定日程。
