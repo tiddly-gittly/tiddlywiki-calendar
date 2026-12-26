@@ -13,6 +13,8 @@ tw.boot.boot(() => {
   }
   assert.ok(fields('Describe').text.length < 100);
   assert.equal(fields('Describe').text.trim(), fields('Describe').description);
+  for (const term of ['日历', '日程', '冲突']) assert.ok(fields('Window').description.includes(term));
+  assert.ok(fields('Hold').description.includes('暂定'));
   function invoke(role, input) {
     const tool = fields(role);
     assert.ok(tool.tags.includes('$:/tags/AI/Tool'));

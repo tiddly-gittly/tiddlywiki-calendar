@@ -1,7 +1,7 @@
 title: $:/plugins/linonetwo/tw-calendar/agent/Hold
 tags: $:/tags/AI/Tool
 name: tw_calendar_hold
-description: 仅在用户确认名称和时段后新建一条暂定日程。label 用纯文本，起止用 UTC（YYYY-MM-DDTHH:mm:ssZ），时长不足 24 小时。不发邀请，不改已有日程。
+description: 仅在用户确认名称和时段后，向日历新建一条暂定日程。label 用纯文本，起止用 UTC（YYYY-MM-DDTHH:mm:ssZ），不足 24 小时。不发邀请、不修改。
 kind: module
 location: wiki
 module: $:/plugins/linonetwo/tw-calendar/agent/hold.js
