@@ -381,7 +381,8 @@ test('plugin view templates are rendered inside More Settings', async ({ page })
 
   const moreSettingsWrapper = page.locator('.tw-calendar-more-settings-wrapper');
   await expect(moreSettingsWrapper).toBeVisible();
-  await expect(moreSettingsWrapper).toContainText('CalendarPluginViewTemplateWorks');
+  await expect(moreSettingsWrapper.locator(':scope > .tw-calendar-test-plugin-view-template')).toHaveText('CalendarPluginViewTemplateWorks');
+  await expect(moreSettingsWrapper.locator('.st-card')).toHaveCount(0);
 });
 
 test('super-tag form is rendered inside More Settings', async ({ page }) => {
@@ -427,7 +428,57 @@ test('super-tag form is rendered inside More Settings', async ({ page }) => {
 
   const moreSettingsWrapper = page.locator('.tw-calendar-more-settings-wrapper');
   await expect(moreSettingsWrapper).toBeVisible();
-  await expect(moreSettingsWrapper).toContainText('Deep Sleep Duration');
+  // Related links may quote this spec, so matching the label as plain text
+  // would pass even if the plugin never rendered an input.
+  const duration = moreSettingsWrapper.getByRole('spinbutton', { name: 'Deep Sleep Duration' });
+  await expect(duration).toBeVisible();
+  await duration.fill('105');
+  await duration.blur();
+  await expect.poll(() => readDraftField(page, 'deepSleepDuration')).toBe('105');
+  await expect(moreSettingsWrapper.locator('.tw-calendar-time-range-preview')).toHaveCount(1);
+  expect(await readDraftField(page, 'startDate')).toBe('20260428090000000');
+  expect(await readDraftField(page, 'endDate')).toBe('20260428100000000');
+});
+
+test('event preview edits one SuperTag form regardless of story placement', async ({ page }) => {
+  const title = 'SuperTag preview event';
+  await page.goto('/#Index');
+  await page.evaluate((eventTitle) => {
+    const tw = (window as unknown as {
+      $tw: {
+        utils: { stringifyDate: (date: Date) => string };
+        wiki: { addTiddler: (fields: Record<string, unknown>) => void };
+      };
+    }).$tw;
+    const start = new Date();
+    start.setHours(12, 0, 0, 0);
+    tw.wiki.addTiddler({ title: '$:/config/SuperTag/BelowTags', text: 'yes' });
+    tw.wiki.addTiddler({
+      title: 'Sleep log',
+      'st-schema': JSON.stringify({ type: 'object', properties: { quality: { type: 'string', title: 'Sleep quality', enum: ['Good', 'Poor'] } } }),
+      'st-pins': '',
+    });
+    tw.wiki.addTiddler({
+      title: eventTitle,
+      caption: eventTitle,
+      calendarEntry: 'yes',
+      startDate: tw.utils.stringifyDate(start),
+      endDate: tw.utils.stringifyDate(new Date(start.getTime() + 3600000)),
+      tags: ['Sleep log'],
+      quality: 'Good',
+    });
+  }, title);
+  await showEventCalendarLayout(page);
+  await page.locator('.fc-timeGridDay-button').click();
+  await page.getByText(title, { exact: true }).first().click();
+  await page.getByRole('button', { name: '更多设置' }).click();
+  const more = page.locator('.tw-calendar-more-settings-wrapper');
+  await expect(more.locator('.st-card')).toHaveCount(1);
+  const quality = more.getByRole('combobox', { name: 'Sleep quality' });
+  await expect(quality).toHaveValue('Good');
+  await quality.selectOption('Poor');
+  await expect.poll(() => readTiddlerField(page, title, 'quality')).toBe('Poor');
+  expect(await readDraftField(page, 'quality')).toBe('');
 });
 
 test('event form uses the selected language for all calendar-owned labels', async ({ page }) => {
