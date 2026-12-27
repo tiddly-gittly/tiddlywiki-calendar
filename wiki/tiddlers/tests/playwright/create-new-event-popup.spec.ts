@@ -382,7 +382,6 @@ test('plugin view templates are rendered inside More Settings', async ({ page })
   const moreSettingsWrapper = page.locator('.tw-calendar-more-settings-wrapper');
   await expect(moreSettingsWrapper).toBeVisible();
   await expect(moreSettingsWrapper.locator(':scope > .tw-calendar-test-plugin-view-template')).toHaveText('CalendarPluginViewTemplateWorks');
-  await expect(moreSettingsWrapper.locator('.st-card')).toHaveCount(0);
 });
 
 test('super-tag form is rendered inside More Settings', async ({ page }) => {
@@ -473,8 +472,8 @@ test('event preview edits one SuperTag form regardless of story placement', asyn
   await page.getByText(title, { exact: true }).first().click();
   await page.getByRole('button', { name: '更多设置' }).click();
   const more = page.locator('.tw-calendar-more-settings-wrapper');
-  await expect(more.locator('.st-card')).toHaveCount(1);
   const quality = more.getByRole('combobox', { name: 'Sleep quality' });
+  await expect(quality).toHaveCount(1);
   await expect(quality).toHaveValue('Good');
   await quality.selectOption('Poor');
   await expect.poll(() => readTiddlerField(page, title, 'quality')).toBe('Poor');

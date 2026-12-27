@@ -1,13 +1,6 @@
 title: $:/plugins/linonetwo/tw-calendar/calendar-widget/tiddlywiki-ui/popup/EventPreview/PluginDefaultViewTemplate
 
-<!-- The popup has its own tag picker, not the story's ViewTemplate/Tags row.
-     Render the optional SuperTag form directly on the draft or previewed event. -->
-<%if [[$:/plugins/linonetwo/super-tag/Card]is[shadow]] %>
-  <$supertag-form tiddler=<<currentTiddler>>/>
-<%endif%>
-
-<!-- Keep other plugin templates, but don't repeat SuperTag's story UI when
-     the user chooses to display the summary below the tag row. -->
-<$list filter="[all[shadows]tag[$:/tags/ViewTemplate]prefix[$:/plugins/]] [all[tiddlers]tag[$:/tags/ViewTemplate]!is[draft]] +[!prefix[$:/plugins/linonetwo/super-tag/]]" variable="listItem">
+<!-- ignore system view templates (for example title and text, which already exist as input, so don't need them), only support UI added by other plugins (for example SuperTag) -->
+<$list filter="[all[shadows]tag[$:/tags/ViewTemplate]prefix[$:/plugins/]] [all[tiddlers]tag[$:/tags/ViewTemplate]!is[draft]]" variable="listItem">
   <$transclude tiddler=<<listItem>>/>
 </$list>
