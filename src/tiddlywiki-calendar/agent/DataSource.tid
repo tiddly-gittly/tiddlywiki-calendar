@@ -2,6 +2,7 @@ title: $:/plugins/linonetwo/tw-calendar/agent/DataSource
 tags: $:/tags/AI/Prompt/DataSource
 language: zh-Hans
 caption: 按日期回看日程
+description: 默认回看含今天的七天，也可指定月份或起止日期，包含跨日活动。
 type: text/plain
 filter: [all[tiddlers]!is[system]!is[draft]calendarEntry[yes]has[startDate]has[endDate]] :filter[get[startDate]format:date[YYYY0MM0DD]compare:number:lteq<now YYYY0MM0DD>] :filter[<now YYYY-0MM-0DD>addsuffix[T12:00]parsedate[unixtime]subtract[518400000]format:timestamp[YYYY-0MM-0DD]addsuffix[T00:00]parsedate[]compare:date:lt{!!endDate}] +[sort[startDate]]
 

@@ -2,6 +2,7 @@ title: $:/plugins/linonetwo/tw-calendar/agent/Actions
 tags: $:/tags/AI/Prompt/Actions
 language: zh-Hans
 caption: 新建日程
+description: 根据活动名称和起止时间，在日历中创建一条日程。
 type: text/vnd.tiddlywiki
 
 每项日程调用本条目一次。传入 caption（活动名）、startDate 和 endDate（起止时间，例如 2026-05-07T08:00:00+08:00）。参考历史安排明天时，沿用常见的当地开始时间和时长。
