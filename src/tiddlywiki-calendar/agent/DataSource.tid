@@ -2,11 +2,11 @@ title: $:/plugins/linonetwo/tw-calendar/agent/DataSource
 tags: $:/tags/AI/Prompt/DataSource
 language: zh-Hans
 caption: 按日期回看日程
-description: 默认回看含今天的七天，也可指定月份或起止日期，包含跨日活动。
+description: 默认按开始时间列出最近七个自然日（含今天）的日程标题，包含跨日活动。正文有自选日期范围的筛选器。
 type: text/plain
 filter: [all[tiddlers]!is[system]!is[draft]calendarEntry[yes]has[startDate]has[endDate]] :filter[get[startDate]format:date[YYYY0MM0DD]compare:number:lteq<now YYYY0MM0DD>] :filter[<now YYYY-0MM-0DD>addsuffix[T12:00]parsedate[unixtime]subtract[518400000]format:timestamp[YYYY-0MM-0DD]addsuffix[T00:00]parsedate[]compare:date:lt{!!endDate}] +[sort[startDate]]
 
-默认回看含今天的七个自然日。活动名取 caption 或 title，startDate、endDate 为太微 UTC 时间。按当地星期、时段和时长归纳日常安排。
+活动名取 caption 或 title。startDate、endDate 是太微 UTC 时间，按当地时间判断活动落在哪一天。
 
-查上周、最近一个月等范围时，把下面两个时间换成起始日零点和结束日次日零点。例如今天是 5 月 6 日，回看最近一个月：
+查询与指定时段相交的日程时，用下面的筛选器替换默认查询。两个时间依次为起始日零点、结束日次日零点。例如今天是 5 月 6 日，回看最近一个月：
 [all[tiddlers]!is[system]!is[draft]calendarEntry[yes]has[startDate]has[endDate]] :filter[[2026-04-07T00:00]parsedate[]compare:date:lt{!!endDate}] :filter[[2026-05-07T00:00]parsedate[]compare:date:gt{!!startDate}] +[sort[startDate]]

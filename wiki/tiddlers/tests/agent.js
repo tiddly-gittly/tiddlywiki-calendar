@@ -20,9 +20,11 @@ describe('Calendar agent', function() {
       expect($tw.wiki.getTiddler(title).fields.language).toBe('zh-Hans');
     }
     expect($tw.wiki.getTiddlerText(`${plugin}/agent/Describe`)).toMatch(/日历.*日程/);
-    expect(source.description?.trim()).toBeTruthy();
-    expect(action.fields.description?.trim()).toBeTruthy();
-    expect($tw.wiki.renderTiddler('text/plain', action.fields.title)).toMatch(/caption.*startDate.*endDate/);
+    expect(source.description).toMatch(/七.*今天.*跨日/);
+    for (const variable of ['caption', 'startDate', 'endDate']) {
+      expect(action.fields.description).toContain(variable);
+    }
+    expect(action.fields.description).toContain('ISO 8601');
     expect($tw.wiki.getTiddlersWithTag('$:/tags/AI/Tool')).toEqual([]);
   });
 
@@ -54,6 +56,8 @@ describe('Calendar agent', function() {
   it('creates distinct events at the same time using the configured title prefix', function() {
     wiki.addTiddler(action);
     wiki.addTiddler({ title: `${plugin}/settings/prefix`, text: 'Agenda/' });
+    expect(wiki.renderTiddler('text/plain', action.fields.title)).toContain('2026-05-07T08:00:00+08:00');
+    expect(wiki.filterTiddlers('[calendarEntry[yes]]')).toEqual([]);
     for (const caption of ['早餐', '听播客']) {
       const variables = { caption, startDate: '2026-05-07T08:00:00+08:00', endDate: '2026-05-07T08:30:00+08:00' };
       wiki.invokeActionString(`{{${action.fields.title}}}`, null, variables, { parentWidget: $tw.rootWidget });
