@@ -5,77 +5,64 @@ const plugin = require('../dist/$__plugins_linonetwo_tw-calendar.json');
 tw.preloadTiddler(plugin);
 tw.boot.argv = [require('node:path').join(__dirname, 'empty'), '--version'];
 tw.boot.boot(() => {
-  const wiki = tw.wiki;
-  function fields(role) {
-    const title = `${plugin.title}/agent/${role}`;
-    assert.equal(wiki.getShadowSource(title), plugin.title);
-    const data = wiki.getTiddler(title).fields;
-    assert.equal(data.language, 'zh-Hans');
-    return data;
-  }
-  for (const role of ['Describe', 'DataSource', 'Actions']) {
-    const prompt = fields(role);
-    assert.deepEqual(Array.from(prompt.tags), [`$:/tags/AI/Prompt/${role}`]);
-    assert.equal(prompt.type, 'text/plain');
-    assert.ok(prompt.text.trim());
-  }
-  // A host can load the overview by tag without knowing the plugin's file layout.
-  const overview = wiki.filterTiddlers('[all[tiddlers+shadows]tag[$:/tags/AI/Prompt/Describe]!is[draft]]');
-  assert.deepEqual(Array.from(overview, title => wiki.getTiddlerText(title)), [fields('Describe').text]);
-  assert.ok(fields('Describe').text.length < 100);
-  assert.match(fields('Describe').text, /默认日历.*单次.*确认.*暂定/);
-  assert.doesNotMatch(fields('Describe').text, /tw_calendar_|DataSource|Actions|Tool|\$:\/|filter:/);
-  for (const term of ['日历', '日程', '冲突']) assert.ok(fields('Window').description.includes(term));
-  assert.ok(fields('Hold').description.includes('暂定'));
-  for (const role of ['Window', 'Hold']) {
-    const tool = fields(role);
-    assert.deepEqual(Array.from(tool.tags), ['$:/tags/AI/Tool']);
-    assert.equal(tool.name, `tw_calendar_${role.toLowerCase()}`);
-    assert.equal(tool.kind, 'module');
-    assert.equal(tw.modules.titles[tool.module].moduleType, 'tidgi-ai-tool');
-    const schema = JSON.parse(tool.parameters);
-    assert.equal(schema.type, 'object');
-    assert.equal(schema.additionalProperties, false);
-    assert.deepEqual(schema.required, role === 'Hold' ? ['label', 'start', 'end'] : ['start', 'end']);
-    assert.ok(fields('Actions').text.includes(`${tool.name}({${schema.required.join(', ')}})`));
-    for (const key of ['start', 'end']) assert.deepEqual(schema.properties[key], { type: 'string', maxLength: 24 });
-    if (role === 'Hold') assert.deepEqual(schema.properties.label, { type: 'string', minLength: 1, maxLength: 100 });
-  }
-  function invoke(role, input) {
-    return tw.modules.execute(fields(role).module).execute(input, { $tw: tw });
-  }
-  const range = { start: '2026-08-25T00:00:00Z', end: '2026-08-26T00:00:00Z' };
-  const add = (title, extra) => wiki.addTiddler({
-    title, calendarEntry: 'yes', startDate: '20260824230000000', endDate: '20260825010000000', text: 'private', ...extra,
+  const { wiki, utils } = tw;
+  const prompt = role => {
+    const titles = wiki.filterTiddlers(`[all[tiddlers+shadows]tag[$:/tags/AI/Prompt/${role}]!is[draft]]`);
+    assert.equal(titles.length, 1);
+    assert.equal(wiki.getShadowSource(titles[0]), plugin.title);
+    const { fields } = wiki.getTiddler(titles[0]);
+    assert.equal(fields.language, 'zh-Hans');
+    return fields;
+  };
+  const overview = prompt('Describe');
+  const source = prompt('DataSource');
+  const action = prompt('Actions');
+  assert.match(overview.text, /日历.*日程/);
+  assert.equal(wiki.getTiddlersWithTag('$:/tags/AI/Tool').length, 0);
+  assert.match(wiki.renderTiddler('text/plain', action.title), /caption.*startDate.*endDate/);
+  assert.equal(wiki.filterTiddlers('[calendarEntry[yes]]').length, 0);
+
+  const add = (title, start, end, extra) => wiki.addTiddler({
+    title, calendarEntry: 'yes', startDate: utils.stringifyDate(start), endDate: utils.stringifyDate(end), ...extra,
   });
-  add('Crosses midnight');
-  add('Ends at start', { endDate: '20260825000000000' });
-  add('Starts at end', { startDate: '20260826000000000', endDate: '20260826010000000' });
-  add('Recurring', { rrule: 'FREQ=DAILY' });
-  add('Draft', { 'draft.of': '' });
-  add('$:/private');
-  add('Invalid', { startDate: '20260800000000000' });
-  const source = wiki.filterTiddlers(fields('DataSource').filter);
-  assert.ok(source.includes('Crosses midnight') && !source.includes('Draft') && !source.includes('$:/private'));
-  const read = () => invoke('Window', range);
-  assert.deepEqual(Array.from(read().events, e => e.label), ['Crosses midnight']);
-  assert.equal(read().events[0].startsEarlier, true);
-  assert.equal(read().events[0].start, '2026-08-25T00:00:00.000Z');
-  assert.equal(read().events[0].end, '2026-08-25T01:00:00.000Z');
-  assert.ok(!JSON.stringify(read()).includes('private'));
-  assert.throws(() => invoke('Window', { ...range, start: '2026-02-30T00:00:00Z' }));
-  assert.throws(() => invoke('Window', { ...range, end: '2027-01-01T00:00:00Z' }));
-  const hold = { ...range, label: '复盘', end: '2026-08-25T01:00:00Z' };
-  assert.throws(() => invoke('Hold', { ...hold, label: '{{secret}}' }));
-  assert.throws(() => invoke('Hold', { ...hold, end: hold.start }));
-  assert.throws(() => invoke('Hold', { ...hold, end: range.end }));
-  const saved = invoke('Hold', hold);
-  assert.equal(saved.created, true);
-  assert.equal(wiki.getTiddler(saved.title).fields.status, 'tentative');
-  assert.equal(invoke('Hold', hold).created, false);
-  assert.equal(read().events.length, 2);
-  for (let i = 0; i < 20; i++) add(`Extra ${i}`);
-  assert.equal(read().events.length, 20);
-  assert.equal(read().truncated, true);
-  console.log('Calendar guide, overlap, projection and tentative holds OK');
+  const query = filter => Array.from(wiki.filterTiddlers(filter));
+  // These weeks straddle the spring and autumn clock changes in New York.
+  const now = tw.macros.now.run;
+  for (const today of [new Date(2026, 2, 10, 0, 15), new Date(2026, 10, 4, 23, 45)]) {
+    tw.macros.now.run = format => utils.formatDateString(today, format);
+    const local = (offset, hour = 0) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset, hour);
+    add('Before', local(-7, 20), local(-6));
+    add('Overnight', local(-7, 23), local(-6, 1));
+    add('Today', local(0, 8), local(0, 9));
+    add('First day', local(-6), local(-6, 1));
+    add('Tomorrow', local(1), local(1, 1));
+    add('Draft', local(0, 7), local(0, 8), { 'draft.of': 'Today' });
+    assert.deepEqual(query(source.filter), ['Overnight', 'First day', 'Today']);
+  }
+  tw.macros.now.run = now;
+  for (const name of ['Before', 'Overnight', 'Today', 'First day', 'Tomorrow', 'Draft']) wiki.deleteTiddler(name);
+
+  // Execute the actual example supplied to the agent, not a test-only copy.
+  const range = source.text.split('\n').find(line => line.startsWith('[all['));
+  add('March', new Date(2026, 2, 7), new Date(2026, 2, 8));
+  add('April', new Date(2026, 3, 7), new Date(2026, 3, 7, 1));
+  add('May', new Date(2026, 4, 6, 23), new Date(2026, 4, 7, 1));
+  add('After', new Date(2026, 4, 7), new Date(2026, 4, 7, 1));
+  assert.deepEqual(query(range), ['April', 'May']);
+  assert.deepEqual(query(range.replace('04-07', '03-01').replace('05-07', '04-01')), ['March']);
+
+  // Two ordinary entries may share a time. Use the same title prefix as the calendar UI.
+  wiki.addTiddler({ title: `${plugin.title}/settings/prefix`, text: 'Agenda/' });
+  const invoke = variables => wiki.invokeActionString(`{{${action.title}}}`, null, variables, { parentWidget: tw.rootWidget });
+  const times = { startDate: '2026-05-07T08:00:00+08:00', endDate: '2026-05-07T08:30:00+08:00' };
+  invoke({ ...times, caption: '早餐' });
+  invoke({ ...times, caption: '听播客' });
+  const created = query('[prefix[Agenda/]calendarEntry[yes]sort[title]]').map(title => wiki.getTiddler(title).fields);
+  assert.deepEqual(created.map(entry => entry.caption), ['早餐', '听播客']);
+  for (const entry of created) {
+    assert.equal(entry.startDate, '20260507000000000');
+    assert.equal(entry.endDate, '20260507003000000');
+    assert.equal(entry.status, undefined);
+  }
+  console.log('Calendar introductions, week and month filters, and native create action OK');
 });

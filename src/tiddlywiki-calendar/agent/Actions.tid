@@ -1,9 +1,22 @@
 title: $:/plugins/linonetwo/tw-calendar/agent/Actions
 tags: $:/tags/AI/Prompt/Actions
 language: zh-Hans
-caption: 跨周排期、时区与写入确认
-type: text/plain
+caption: 新建日程
+type: text/vnd.tiddlywiki
 
-按用户时区确定日期，时区不明先问。用 tw_calendar_window({start, end}) 查 UTC 区间，不含 end。跨周排期先确认周首，历史与目标分查。truncated 为 true 时缩小范围，不能把截断的结果当成完整日程。
+每项日程调用本条目一次。传入 caption（活动名）、startDate 和 endDate（起止时间，例如 2026-05-07T08:00:00+08:00）。参考历史安排明天时，沿用常见的当地开始时间和时长。
 
-先展示当地时间和冲突。用户确认名称、起止时间后，才可用 tw_calendar_hold({label, start, end}) 新建一条暂定日程，起止仍用 UTC。写入不可用就只给建议。仅当 created 为 true、返回 title 且 status 为 tentative 时报告已新建；否则说明原因，不盲目重试。
+<$let start={{{ [<startDate>!is[blank]parsedate[]] }}} end={{{ [<endDate>!is[blank]parsedate[]] }}}>
+<$list filter="[<caption>!is[blank]] :filter[<start>regexp[^\d{17}$]compare:date:lt<end>] :filter[<end>regexp[^\d{17}$]]" variable="eventName">
+<$action-createtiddler
+  $basetitle={{{ [<startDate>addprefix{$:/plugins/linonetwo/tw-calendar/settings/prefix}] }}}
+  caption=<<eventName>>
+  calendarEntry="yes"
+  _is_titleless="yes"
+  startDate=<<start>>
+  endDate=<<end>>
+  type="text/vnd.tiddlywiki"
+  text=""
+/>
+</$list>
+</$let>
