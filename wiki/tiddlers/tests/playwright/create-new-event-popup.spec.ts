@@ -453,10 +453,11 @@ test('event preview edits one SuperTag form regardless of story placement', asyn
     start.setHours(12, 0, 0, 0);
     tw.wiki.addTiddler({ title: '$:/config/SuperTag/BelowTags', text: 'yes' });
     tw.wiki.addTiddler({
-      title: 'Sleep log',
-      'st-schema': JSON.stringify({ type: 'object', properties: { quality: { type: 'string', title: 'Sleep quality', enum: ['Good', 'Poor'] } } }),
-      'st-pins': '',
+      title: 'Sleep quality fields',
+      tags: ['$:/SuperTag/TraitTag'],
+      schema: JSON.stringify({ type: 'object', properties: { quality: { type: 'string', title: 'Sleep quality', enum: ['Good', 'Poor'] } } }),
     });
+    tw.wiki.addTiddler({ title: 'Sleep log', tags: ['Sleep quality fields'], 'st-pins': '' });
     tw.wiki.addTiddler({
       title: eventTitle,
       caption: eventTitle,
