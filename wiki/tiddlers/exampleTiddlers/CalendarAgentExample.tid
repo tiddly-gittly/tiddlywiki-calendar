@@ -1,0 +1,22 @@
+title: CalendarAgentExample
+tags: CalendarUserManual
+from: 2026-03-04
+to: 2026-03-10
+breakfast-start: 2026-03-06T08:00:00+08:00
+breakfast-end: 2026-03-06T08:30:00+08:00
+
+按本地日期查询，默认示例包含两段跨日行程。把首尾日期都改成 3 月 10 日可查看当天的返程，清空两项可查看最近七天。
+
+从 <$edit-text field="from" tag="input" type="date"/> 到 <$edit-text field="to" tag="input" type="date"/>
+
+<$let startDate={{!!from}} endDate={{!!to}}>
+<$list filter={{$:/plugins/linonetwo/tw-calendar/agent/DataSource!!filter}} emptyMessage="这段时间没有日程。">
+<div><$link><$view field="caption"><$view field="title"/></$view></$link>：<$view field="startDate" format="date" template="0MM-0DD 0hh:0mm"/> 至 <$view field="endDate" format="date" template="0MM-0DD 0hh:0mm"/></div>
+</$list>
+</$let>
+
+<$button>添加 3 月 6 日的早餐（北京时间 08:00–08:30）
+<$let caption="早餐" startDate={{!!breakfast-start}} endDate={{!!breakfast-end}}>
+{{$:/plugins/linonetwo/tw-calendar/agent/Actions}}
+</$let>
+</$button>

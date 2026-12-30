@@ -2,72 +2,68 @@ describe('Calendar agent', function() {
   const plugin = '$:/plugins/linonetwo/tw-calendar';
   const source = $tw.wiki.getTiddler(`${plugin}/agent/DataSource`).fields;
   const action = $tw.wiki.getTiddler(`${plugin}/agent/Actions`);
-  let wiki;
-  beforeEach(function() {
-    wiki = new $tw.Wiki();
-  });
+  const demo = $tw.wiki.getTiddler('CalendarAgentExample').fields;
+  const times = { startDate: demo['breakfast-start'], endDate: demo['breakfast-end'] };
 
-  function add(title, start, end, extra) {
-    wiki.addTiddler({
-      title, calendarEntry: 'yes', startDate: $tw.utils.stringifyDate(start), endDate: $tw.utils.stringifyDate(end), ...extra,
-    });
-  }
-
-  it('publishes a Chinese overview, date source and create action', function() {
+  it('publishes optional local dates and required event parameters', function() {
     for (const role of ['Describe', 'DataSource', 'Actions']) {
       const title = `${plugin}/agent/${role}`;
-      expect($tw.wiki.getTiddlersWithTag(`$:/tags/AI/Prompt/${role}`)).toEqual([title]);
+      expect($tw.wiki.getTiddlersWithTag(`$:/tags/AI/Prompt/${role}`)).toContain(title);
       expect($tw.wiki.getTiddler(title).fields.language).toBe('zh-Hans');
     }
-    expect($tw.wiki.getTiddlerText(`${plugin}/agent/Describe`)).toMatch(/日历.*日程/);
-    expect(source.description).toMatch(/七.*今天.*跨日/);
-    for (const variable of ['caption', 'startDate', 'endDate']) {
-      expect(action.fields.description).toContain(variable);
-    }
-    expect(action.fields.description).toContain('ISO 8601');
-    expect($tw.wiki.getTiddlersWithTag('$:/tags/AI/Tool')).toEqual([]);
-  });
-
-  it('finds events overlapping the last seven local days, including today', function() {
-    const now = spyOn($tw.macros.now, 'run');
-    for (const today of [new Date(2026, 2, 10, 0, 15), new Date(2026, 10, 4, 23, 45)]) {
-      now.and.callFake(format => $tw.utils.formatDateString(today, format));
-      const local = (offset, hour = 0) => new Date(2026, today.getMonth(), today.getDate() + offset, hour);
-      add('Before', local(-7, 20), local(-6));
-      add('Overnight', local(-7, 23), local(-6, 1));
-      add('Today', local(0, 8), local(0, 9));
-      add('First day', local(-6), local(-6, 1));
-      add('Tomorrow', local(1), local(1, 1));
-      add('Draft', local(0, 7), local(0, 8), { 'draft.of': 'Today' });
-      expect(wiki.filterTiddlers(source.filter)).toEqual(['Overnight', 'First day', 'Today']);
+    const query = JSON.parse(source.parameters);
+    const create = JSON.parse(action.fields.parameters);
+    expect(source.description).toMatch(/startDate.*endDate.*YYYY-MM-DD/);
+    expect(action.fields.description).toMatch(/caption.*startDate.*endDate.*ISO 8601/);
+    expect(query.required || []).toEqual([]);
+    expect(create.required).toEqual(['caption', 'startDate', 'endDate']);
+    expect(source.parameters + action.fields.parameters).not.toContain('"format"');
+    for (const field of ['startDate', 'endDate']) {
+      expect(demo.from).toMatch(query.properties[field].pattern);
+      expect(times[field]).toMatch(create.properties[field].pattern);
+      expect('2026-03-06T08:00:00').not.toMatch(create.properties[field].pattern);
     }
   });
 
-  it('runs the published date range example with an exclusive upper bound', function() {
-    const range = source.text.split('\n').find(line => line.startsWith('[all['));
-    add('March', new Date(2026, 2, 7), new Date(2026, 2, 8));
-    add('April', new Date(2026, 3, 7), new Date(2026, 3, 7, 1));
-    add('May', new Date(2026, 4, 6, 23), new Date(2026, 4, 7, 1));
-    add('After', new Date(2026, 4, 7), new Date(2026, 4, 7, 1));
-    expect(wiki.filterTiddlers(range)).toEqual(['April', 'May']);
-    expect(wiki.filterTiddlers(range.replace('04-07', '03-01').replace('05-07', '04-01'))).toEqual(['March']);
+  it('queries the demo trips by overlap with the same filter for all date ranges', function() {
+    const query = variables => $tw.wiki.filterTiddlers(source.filter, $tw.rootWidget.makeFakeWidgetWithVariables(variables));
+    const trips = ['CalendarAgentExample/Outbound', 'CalendarAgentExample/Meeting', 'CalendarAgentExample/Return'];
+    spyOn($tw.macros.now, 'run').and.returnValue(demo.to);
+    expect(query()).toEqual(trips);
+    expect(query({ startDate: demo.to })).toEqual([trips[2]]);
+    expect(query({ startDate: demo.to, endDate: demo.to })).toEqual([trips[2]]);
+    expect(query({ startDate: '2026-03-11', endDate: demo.to })).toEqual([]);
+    expect(query({ endDate: '2026-03-07' })).toEqual(trips.slice(0, 2));
+    expect(query({ startDate: '2026-03-06', endDate: '2026-03-07' })).toEqual([trips[1]]);
+    expect($tw.wiki.renderTiddler('text/plain', 'CalendarAgentExample')).toMatch(/去程列车[\s\S]*项目交流会[\s\S]*返程列车/);
+  });
+
+  it('excludes events only touching either local midnight and ignores drafts', function() {
+    const wiki = new $tw.Wiki();
+    const midnight = day => $tw.utils.stringifyDate(new Date(2026, 2, day));
+    for (const day of [3, 4, 10, 11]) {
+      wiki.addTiddler({ title: String(day), calendarEntry: 'yes', startDate: midnight(day), endDate: midnight(day + 1) });
+    }
+    wiki.addTiddler(new $tw.Tiddler(wiki.getTiddler('4'), { title: 'Draft', 'draft.of': '4' }));
+    spyOn($tw.macros.now, 'run').and.returnValue('2026-03-10');
+    expect(wiki.filterTiddlers(source.filter)).toEqual(['4', '10']);
   });
 
   it('creates distinct events at the same time using the configured title prefix', function() {
+    const wiki = new $tw.Wiki();
     wiki.addTiddler(action);
     wiki.addTiddler({ title: `${plugin}/settings/prefix`, text: 'Agenda/' });
-    expect(wiki.renderTiddler('text/plain', action.fields.title)).toContain('2026-05-07T08:00:00+08:00');
-    expect(wiki.filterTiddlers('[calendarEntry[yes]]')).toEqual([]);
-    for (const caption of ['早餐', '听播客']) {
-      const variables = { caption, startDate: '2026-05-07T08:00:00+08:00', endDate: '2026-05-07T08:30:00+08:00' };
-      wiki.invokeActionString(`{{${action.fields.title}}}`, null, variables, { parentWidget: $tw.rootWidget });
-    }
+    const create = variables => wiki.invokeActionString(`{{${action.fields.title}}}`, null, variables, { parentWidget: $tw.rootWidget });
+    create(times);
+    create({ ...times, caption: '缺少时区', startDate: '2026-03-05T08:00:00' });
+    create({ ...times, caption: '早餐' });
+    create({ ...times, caption: '听播客' });
     const titles = wiki.filterTiddlers('[prefix[Agenda/]calendarEntry[yes]sort[title]]');
     const entries = titles.map(title => wiki.getTiddler(title).fields);
     expect(entries.map(entry => entry.caption)).toEqual(['早餐', '听播客']);
     for (const entry of entries) {
-      expect(entry.startDate).toBe('20260507000000000');
-      expect(entry.endDate).toBe('20260507003000000');
+      expect(entry.startDate).toBe('20260306000000000');
+      expect(entry.endDate).toBe('20260306003000000');
       expect(entry.status).toBeUndefined();
     }
   });

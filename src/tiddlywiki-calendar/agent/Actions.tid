@@ -2,12 +2,12 @@ title: $:/plugins/linonetwo/tw-calendar/agent/Actions
 tags: $:/tags/AI/Prompt/Actions
 language: zh-Hans
 caption: 新建日程
-description: 传入 caption（活动名）、startDate 和 endDate（带时区偏移的 ISO 8601 时间）创建一条日程。
+description: 新建日程，必填 caption（活动名）、startDate 和 endDate（带时区的 ISO 8601 时间，如 2026-05-07T08:00:00+08:00）。结束时间必须晚于开始时间。
+parameters: {"type":"object","properties":{"caption":{"type":"string","minLength":1,"description":"活动名"},"startDate":{"type":"string","pattern":"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$","description":"带时区的 ISO 8601 开始时间"},"endDate":{"type":"string","pattern":"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$","description":"带时区的 ISO 8601 结束时间"}},"required":["caption","startDate","endDate"],"additionalProperties":false}
 type: text/vnd.tiddlywiki
 
-例如，安排半小时早餐：caption 为“早餐”，startDate 为 2026-05-07T08:00:00+08:00，endDate 为 2026-05-07T08:30:00+08:00。
-
-<$let start={{{ [<startDate>!is[blank]parsedate[]] }}} end={{{ [<endDate>!is[blank]parsedate[]] }}}>
+<$let zoned={{{ [{$:/plugins/linonetwo/tw-calendar/agent/Actions!!parameters}jsonget[properties],[startDate],[pattern]] }}}
+  start={{{ [<startDate>regexp<zoned>parsedate[]] }}} end={{{ [<endDate>regexp<zoned>parsedate[]] }}}>
 <$list filter="[<caption>!is[blank]] :filter[<start>regexp[^\d{17}$]compare:date:lt<end>] :filter[<end>regexp[^\d{17}$]]" variable="eventName">
 <$action-createtiddler
   $basetitle={{{ [<startDate>addprefix{$:/plugins/linonetwo/tw-calendar/settings/prefix}] }}}
