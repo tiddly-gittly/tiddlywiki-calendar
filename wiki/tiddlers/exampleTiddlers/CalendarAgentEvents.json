@@ -1,0 +1,23 @@
+[
+  {
+    "title": "CalendarAgentExample/Outbound",
+    "caption": "去程列车",
+    "calendarEntry": "yes",
+    "startDate": "20260303000000000",
+    "endDate": "20260304160000000"
+  },
+  {
+    "title": "CalendarAgentExample/Meeting",
+    "caption": "项目交流会",
+    "calendarEntry": "yes",
+    "startDate": "20260306120000000",
+    "endDate": "20260306130000000"
+  },
+  {
+    "title": "CalendarAgentExample/Return",
+    "caption": "返程列车",
+    "calendarEntry": "yes",
+    "startDate": "20260310080000000",
+    "endDate": "20260311220000000"
+  }
+]

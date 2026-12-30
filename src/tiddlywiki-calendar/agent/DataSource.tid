@@ -1,0 +1,10 @@
+title: $:/plugins/linonetwo/tw-calendar/agent/DataSource
+tags: $:/tags/AI/Prompt/DataSource
+language: zh-Hans
+caption: 按日期回看日程
+description: 可选传入 startDate 和 endDate（本地日期 YYYY-MM-DD，含首尾两天）。默认查询最近七天（含今天），按开始时间列出与范围相交的日程，包含跨日活动。结束日默认为今天，起始日默认为结束日前六天。
+parameters: {"type":"object","properties":{"startDate":{"type":"string","pattern":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$","description":"本地起始日（YYYY-MM-DD），默认是结束日往前六天。"},"endDate":{"type":"string","pattern":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$","description":"本地结束日（YYYY-MM-DD），默认为今天。"}},"additionalProperties":false}
+type: text/plain
+filter: [<endDate>!is[blank]else<now YYYY-0MM-0DD>] :let[[lastDay]] [<lastDay>addsuffix[T24:00]parsedate[]] :let[[until]] [<startDate>!is[blank]] :else[<lastDay>addsuffix[T12:00]parsedate[unixtime]subtract[518400000]format:timestamp[YYYY-0MM-0DD]] +[addsuffix[T00:00]parsedate[]] :let[[since]] [all[tiddlers]!is[system]!is[draft]calendarEntry[yes]has[startDate]has[endDate]] :filter[get[startDate]compare:date:lt<until>] :filter[<since>compare:date:lt<until>compare:date:lt{!!endDate}] +[sort[startDate]]
+
+活动名优先取 caption，没有时取 title。条目中的 startDate 和 endDate 是太微 UTC 时间，展示时请转为本地时间。
